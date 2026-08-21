@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Command Center | PhishGuard SOC</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    
+    <!-- Dynamic CSS Routing -->
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/result.css') }}"
+    />
+  </head>
+  <body>
+    <div class="soc-shell">
+      <!-- Sidebar Navigation -->
+      <aside class="soc-sidebar">
+        <div class="soc-brand">
+          <span class="brand-mark">⌁</span>
+          <div>
+            <strong>PHISH<span>GUARD</span></strong>
+            <small>SOC INTELLIGENCE PLATFORM</small>
+          </div>
+        </div>
+        <div class="side-status"><i></i> SENSOR FABRIC ONLINE</div>
+        <nav>
+          <a class="active" href="{{ url_for('dashboard') }}">◈ <span>Command Center</span></a>
+          <a href="#scanner">⌁ <span>URL Scanner</span></a>
+          <a href="#modules">◫ <span>Detection Fabric</span></a>
+        </nav>
+        <div class="side-foot">
+          <span>SESSION</span>
+          <b>{{ current_user.username|upper }}</b>
+          <form method="POST" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button>Terminate session</button>
+          </form>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="soc-main">
+        <header class="soc-header">
+          <div>
+            <div class="eyebrow">COMMAND CENTER / SENSOR FABRIC</div>
+            <h1>Threat Operations</h1>
+            <p class="sub">
+              Run an indicator through the active intelligence stack and triage the result.
+            </p>
+          </div>
+          <span class="live-pill"><i></i> SYSTEM ONLINE</span>
+        </header>
+
+        <!-- Scanner Section -->
+        <section id="scanner" class="scanner-hero">
+          <div>
+            <div class="eyebrow">NEW INVESTIGATION</div>
+            <h2>Analyze a suspicious URL</h2>
+            <p>
+              Correlate URL intelligence, transport security, DNS, reputation,
+              ML, redirects, infrastructure, and content telemetry.
+            </p>
+            <form method="POST" action="{{ url_for('scan') }}" class="scan-command">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <input
+                type="url"
+                name="url"
+                placeholder="https://indicator.example/login"
+                required
+              />
+              <button type="submit">INITIATE SCAN <span>→</span></button>
+            </form>
+            <small class="command-note">
+              ⌁ BOUNDED NETWORK TIMEOUTS · CSRF PROTECTED · EVIDENCE PRESERVED
+            </small>
+          </div>
+          <div class="radar">
+            <span></span><i></i><b>8</b><small>ACTIVE<br />SIGNALS</small>
+          </div>
+        </section>
+
+        <!-- Overview Cards -->
+        <section class="overview-grid">
+          <div class="overview-card">
+            <span class="eyebrow">DETECTION MODULES</span>
+            <strong>08</strong>
+            <p>URL, SSL, DNS, reputation, ML, redirect, infrastructure, content</p>
+          </div>
+          <div class="overview-card">
+            <span class="eyebrow">ANALYSIS MODE</span>
+            <strong>LIVE</strong>
+            <p>Evidence-first correlation with bounded external lookups</p>
+          </div>
+          <div class="overview-card">
+            <span class="eyebrow">SESSION CONTROL</span>
+            <strong>LOCKED</strong>
+            <p>Authenticated operator session with CSRF-protected actions</p>
+          </div>
+        </section>
+
+        <!-- Detection Modules Grid -->
+        <section id="modules" class="section">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">DETECTION FABRIC</span>
+              <h2>Active intelligence modules</h2>
+            </div>
+            <span class="count-pill">8 MODULES READY</span>
+          </div>
+          <div class="module-grid dashboard-modules">
+            {% for label, detail in [
+              ('URL INTELLIGENCE','Structure, obfuscation and lexical indicators'),
+              ('SSL / TLS','Certificate chain, protocol and expiry telemetry'),
+              ('DNS INTELLIGENCE','A / AAAA resolution and response status'),
+              ('THREAT REPUTATION','Provider-backed reputation signal'),
+              ('ML RISK','Feature-based risk classification'),
+              ('REDIRECT ANALYSIS','Destination and hop inspection'),
+              ('INFRASTRUCTURE','Provider, IP, headers and geolocation'),
+              ('CONTENT ANALYSIS','HTML signals and page behavior')
+            ] %}
+            <article class="module-card clean">
+              <div class="module-head">
+                <div>
+                  <span class="module-key mono">{{ '%02d'|format(loop.index) }} / ACTIVE</span>
+                  <h3>{{ label }}</h3>
+                </div>
+                <span class="status-badge clean">READY</span>
+              </div>
+              <p>{{ detail }}</p>
+              <div class="card-meter">
+                <div><span>CAPABILITY</span><strong>ONLINE</strong></div>
+                <div class="meter"><span style="width: 100%"></span></div>
+              </div>
+              <footer><span>BOUND 5S</span><span>TELEMETRY READY</span></footer>
+            </article>
+            {% endfor %}
+          </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="soc-footer">
+          PHISHGUARD SOC · Operator {{ current_user.username|upper }} · All actions are logged locally.
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

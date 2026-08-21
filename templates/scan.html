@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>URL Scanner | SmartPhishing</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/scan.css') }}">
+</head>
+
+<body>
+
+    <div class="background-grid"></div>
+
+    <div class="glow glow-one"></div>
+    <div class="glow glow-two"></div>
+
+
+    <!-- ================= NAVBAR ================= -->
+
+    <header class="navbar">
+
+        <a href="{{ url_for('dashboard') }}" class="brand">
+
+            <div class="brand-icon">
+                🛡
+            </div>
+
+            <div>
+                <h2>SmartPhishing</h2>
+                <span>Detection & Reduction System</span>
+            </div>
+
+        </a>
+
+
+        <div class="nav-right">
+
+            <div class="system-status">
+                <span></span>
+                SYSTEM ONLINE
+            </div>
+
+            <a href="{{ url_for('dashboard') }}"
+               class="back-btn">
+                ← Dashboard
+            </a>
+
+        </div>
+
+    </header>
+
+
+    <!-- ================= MAIN ================= -->
+
+    <main class="scanner-container">
+
+
+        <!-- ================= HERO ================= -->
+
+        <section class="scanner-hero">
+
+            <div class="eyebrow">
+                <span></span>
+                MULTI-LAYER SECURITY ANALYSIS
+            </div>
+
+            <h1>
+                Analyze a
+                <span>Website URL.</span>
+            </h1>
+
+            <p>
+                Enter a website URL and our defensive security engine
+                will analyze multiple phishing and security indicators.
+            </p>
+
+        </section>
+
+
+        <!-- ================= URL INPUT ================= -->
+
+        <section class="url-panel">
+
+            <div class="panel-header">
+
+                <div>
+                    <span class="section-label">
+                        TARGET URL
+                    </span>
+
+                    <h2>Start Security Analysis</h2>
+                </div>
+
+                <div class="analysis-badge">
+                    SECURE ANALYSIS
+                </div>
+
+            </div>
+
+
+            <form
+                action="{{ url_for('scan') }}"
+                method="POST"
+                class="scan-form"
+                id="scanForm"
+            >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <label for="url">
+                    Website URL
+                </label>
+
+
+                <div class="url-row">
+
+                    <div class="url-input">
+
+                        <span class="url-icon">
+                            🔗
+                        </span>
+
+                        <input
+                            type="url"
+                            id="url"
+                            name="url"
+                            placeholder="https://example.com"
+                            maxlength="2048"
+                            autocomplete="off"
+                            required
+                        >
+
+                    </div>
+
+
+                    <button
+                        type="submit"
+                        class="analyze-btn"
+                        id="analyzeBtn"
+                    >
+
+                        <span id="buttonText">
+                            Analyze URL
+                        </span>
+
+                        <span class="arrow">
+                            →
+                        </span>
+
+                    </button>
+
+                </div>
+
+
+                <div class="input-hint">
+
+                    <span>🔒</span>
+
+                    Only analyze websites you are authorized
+                    to assess.
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- ================= ANALYSIS MODULES ================= -->
+
+        <section class="modules-section">
+
+            <div class="section-heading">
+
+                <div>
+                    <span class="section-label">
+                        ANALYSIS ENGINE
+                    </span>
+
+                    <h2>Security Checks</h2>
+                </div>
+
+                <span class="module-count">
+                    08 MODULES
+                </span>
+
+            </div>
+
+
+            <div class="modules-grid">
+
+
+                <!-- URL -->
+
+                <div class="module-card">
+
+                    <div class="module-icon blue">
+                        🔗
+                    </div>
+
+                    <div class="module-content">
+
+                        <span class="module-number">
+                            01
+                        </span>
+
+                        <h3>
+                            URL Analysis
+                        </h3>
+
+                        <p>
+                            URL structure, length, parameters,
+                            suspicious patterns and indicators.
+                        </p>
+
+                    </div>
+
+                    <span class="module-status">
+                        READY
+                    </span>
+
+                </div>
+
+
+                <!-- SSL -->
+
+                <div class="module-card">
+
+                    <div class="module-icon green">
+                        🔒
+                    </div>
+
+                    <div class="module-content">
+
+                        <span class="module-number">
+                            02
+                        </span>
+
+                        <h3>
+                            SSL / HTTPS
+                        </h3>
+
+                        <p>
+                            HTTPS availability and SSL certificate
+                            validity information.
+                        </p>
+
+                    </div>
+
+                    <span class="module-status">
+                        READY
+                    </span>
+
+                </div>
+
+
+                <!-- DOMAIN -->
+
+                <div class="module-card">
+
+                    <div class="module-icon purple">
+                        🌐
+                    </div>
+
+                    <div class="module-content">
+
+                        <span class="module-number">
+                            03
+                        </span>
+
+                        <h3>
+                            Domain & WHOIS
+                        </h3>
+
+                        <p>
+                            Domain age, registrar, registration
+                            information and domain signals.
+                        </p>
+
+                    </div>
+
+                    <span class="module-status">
+                        READY
+                    </span>
+
+                </div>
+
+
+                <!-- INFRASTRUCTURE -->
+
+                <div class="module-card">
+
+                    <div class="module-icon cyan">
+                        ⚙
+                    </div>
+
+                    <div class="module-content">
+
+                        <span class="module-number">
+                            04
+                        </span>
+
+                        <h3>
+                            Technical Infrastructure
+                        </h3>
+
+                        <p>
+                            DNS, IP, HTTP response and security
+                            configuration indicators.
+                        </p>
+
+                    </div>
+
+                    <span class="module-status">
+                        READY
+                    </span>
+
+                </div>
+
+
+                <!-- CONTENT -->
+
+                <div class="module-card">
+
+                    <div class="module-icon orange">
+                        📄
+                    </div>
+
+                    <div class="module-content">
+
+                        <span class="module-number">
+                            05
+                        </span>
+
+                        <h3>
+                            Content Analysis
+                        </h3>
+
+                        <p>
+                            Defensive inspection of page content,
+                            links, forms and suspicious indicators.
+                        </p>
+
+                    </div>
+
+                    <span class="module-status">
+                        READY
+                    </span>
+
+                </div>
+
+
+                <!-- THREAT INTELLIGENCE -->
+
+                <div class="module-card">
+
+                    <div class="module-icon red">
+                        🛡
+                    </div>
+
+                    <div class="module-content">
+
+                        <span class="module-number">
+                            06
+                        </span>
+
+                        <h3>
+                            Threat Intelligence
+                        </h3>
+
+                        <p>
+                            Reputation and available threat
+                            intelligence signals.
+                        </p>
+
+                    </div>
+
+                    <span class="module-status">
+                        READY
+                    </span>
+
+                </div>
+
+
+                <!-- ML -->
+
+                <div class="module-card">
+
+                    <div class="module-icon pink">
+                        🧠
+                    </div>
+
+                    <div class="module-content">
+
+                        <span class="module-number">
+                            07
+                        </span>
+
+                        <h3>
+                            ML Risk Detection
+                        </h3>
+
+                        <p>
+                            Machine-learning based phishing
+                            risk estimation.
+                        </p>
+
+                    </div>
+
+                    <span class="module-status">
+                        READY
+                    </span>
+
+                </div>
+
+
+                <!-- DECISION -->
+
+                <div class="module-card">
+
+                    <div class="module-icon yellow">
+                        ⚡
+                    </div>
+
+                    <div class="module-content">
+
+                        <span class="module-number">
+                            08
+                        </span>
+
+                        <h3>
+                            Decision Engine
+                        </h3>
+
+                        <p>
+                            Combines security signals into a
+                            final defensive risk assessment.
+                        </p>
+
+                    </div>
+
+                    <span class="module-status">
+                        READY
+                    </span>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ================= PROCESS ================= -->
+
+        <section class="process-section">
+
+            <div class="section-heading">
+
+                <div>
+                    <span class="section-label">
+                        ANALYSIS PIPELINE
+                    </span>
+
+                    <h2>
+                        How the scanner works
+                    </h2>
+                </div>
+
+            </div>
+
+
+            <div class="process-flow">
+
+                <div class="process-step">
+
+                    <div class="step-number">
+                        01
+                    </div>
+
+                    <h3>
+                        URL Input
+                    </h3>
+
+                    <p>
+                        User submits a website URL.
+                    </p>
+
+                </div>
+
+
+                <div class="process-line"></div>
+
+
+                <div class="process-step">
+
+                    <div class="step-number">
+                        02
+                    </div>
+
+                    <h3>
+                        Security Checks
+                    </h3>
+
+                    <p>
+                        Multiple defensive checks run.
+                    </p>
+
+                </div>
+
+
+                <div class="process-line"></div>
+
+
+                <div class="process-step">
+
+                    <div class="step-number">
+                        03
+                    </div>
+
+                    <h3>
+                        Risk Analysis
+                    </h3>
+
+                    <p>
+                        Signals are combined and evaluated.
+                    </p>
+
+                </div>
+
+
+                <div class="process-line"></div>
+
+
+                <div class="process-step">
+
+                    <div class="step-number">
+                        04
+                    </div>
+
+                    <h3>
+                        Final Report
+                    </h3>
+
+                    <p>
+                        Score and defensive recommendations.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ================= FOOTER ================= -->
+
+        <footer>
+
+            <span>
+                © 2026 SmartPhishing
+            </span>
+
+            <span>
+                Defensive Security Platform
+            </span>
+
+        </footer>
+
+    </main>
+
+
+    <!-- ================= JAVASCRIPT ================= -->
+
+    <script>
+
+        const scanForm =
+            document.getElementById("scanForm");
+
+        const analyzeBtn =
+            document.getElementById("analyzeBtn");
+
+        const buttonText =
+            document.getElementById("buttonText");
+
+
+        scanForm.addEventListener(
+            "submit",
+            function () {
+
+                analyzeBtn.disabled = true;
+
+                buttonText.textContent =
+                    "Starting Analysis...";
+
+                analyzeBtn.classList.add(
+                    "loading"
+                );
+
+            }
+        );
+
+    </script>
+
+</body>
+</html>

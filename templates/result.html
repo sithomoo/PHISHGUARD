@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SOC Incident | Smart Phishing Detection</title>
+
+    <!-- Enterprise Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Application Styles and Chart.js -->
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/result.css') }}"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <style>
+      /* Threat Breakdown layout override: reserve space for horizontal bars. */
+      .chart-panel {
+        min-height: 390px;
+        overflow: visible;
+      }
+
+      .chart-wrap {
+        position: relative;
+        width: 100%;
+        height: 320px;
+        min-height: 320px;
+        overflow: visible;
+        background: transparent;
+      }
+
+      .chart-wrap canvas {
+        display: block;
+        width: 100% !important;
+        height: 320px !important;
+        max-height: 320px;
+      }
+
+      /* Plain-English module status and safe-state treatments. */
+      .module-summary {
+        margin: 0.25rem 0 0.7rem;
+        color: #d1fae5;
+        font-size: 0.82rem;
+        line-height: 1.55;
+      }
+
+      .module-detail {
+        color: #94a3b8;
+        font-size: 0.76rem;
+        line-height: 1.5;
+      }
+
+      .safe-label {
+        display: inline-flex;
+        align-items: center;
+        margin-left: 0.45rem;
+        padding: 0.15rem 0.42rem;
+        border: 1px solid rgba(16, 185, 129, 0.5);
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.12);
+        color: #6ee7b7;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.68rem;
+        letter-spacing: 0.06em;
+      }
+
+      /* Risk-line colors are intentionally understandable at a glance. */
+      .js-risk-bar {
+        transition: width 420ms ease, background-color 220ms ease, box-shadow 220ms ease;
+      }
+
+      .js-risk-bar.progress-clean {
+        background: #10b981;
+        box-shadow: 0 0 12px rgba(16, 185, 129, 0.65);
+      }
+
+      .js-risk-bar.progress-warning {
+        background: #f59e0b;
+        box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
+      }
+
+      .js-risk-bar.progress-danger {
+        background: #ef4444;
+        box-shadow: 0 0 12px rgba(239, 68, 68, 0.6);
+      }
+
+      .js-risk-bar.progress-optional {
+        background: #64748b;
+        box-shadow: none;
+      }
+
+      .clean-score-label {
+        color: #6ee7b7;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.78rem;
+        letter-spacing: 0.03em;
+      }
+
+      /* High-tech Threat Breakdown presentation. */
+      .cyber-chart-panel,
+      .telemetry-panel {
+        border-color: rgba(56, 189, 248, 0.22);
+        background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(9, 13, 22, 0.98));
+      }
+
+      .neon-chart-wrap {
+        height: 330px;
+        min-height: 330px;
+        display: grid;
+        place-items: center;
+      }
+
+      .neon-chart-wrap canvas {
+        position: relative;
+        z-index: 1;
+        width: min(100%, 360px) !important;
+        height: 330px !important;
+        filter: drop-shadow(0 0 16px rgba(16, 185, 129, 0.18));
+      }
+
+      .chart-center-badge {
+        position: absolute;
+        z-index: 2;
+        top: 50%;
+        left: 50%;
+        display: flex;
+        width: 150px;
+        min-height: 92px;
+        transform: translate(-50%, -50%);
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        border: 1px solid rgba(16, 185, 129, 0.55);
+        border-radius: 1rem;
+        background: rgba(6, 20, 31, 0.86);
+        color: #d1fae5;
+        text-align: center;
+        box-shadow: 0 0 28px rgba(16, 185, 129, 0.2);
+        pointer-events: none;
+        transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+      }
+
+      .chart-center-badge strong {
+        color: #6ee7b7;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 1.05rem;
+      }
+
+      .chart-center-badge span {
+        color: #cbd5e1;
+        font-size: 0.7rem;
+      }
+
+      .chart-center-badge.has-threats {
+        border-color: rgba(239, 68, 68, 0.65);
+        box-shadow: 0 0 28px rgba(239, 68, 68, 0.24);
+      }
+
+      .chart-center-badge.has-threats strong {
+        color: #fca5a5;
+      }
+
+      .chart-legend {
+        display: flex;
+        justify-content: center;
+        gap: 1.1rem;
+        color: #94a3b8;
+        font-size: 0.72rem;
+      }
+
+      .legend-dot {
+        display: inline-block;
+        width: 0.55rem;
+        height: 0.55rem;
+        margin-right: 0.25rem;
+        border-radius: 50%;
+      }
+
+      .legend-dot.safe { background: #10b981; box-shadow: 0 0 8px #10b981; }
+      .legend-dot.warning { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+      .legend-dot.danger { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+
+      /* Compact telemetry cards replace the raw data list. */
+      .telemetry-card-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+
+      .telemetry-card {
+        min-height: 150px;
+        padding: 0.9rem;
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: 0.8rem;
+        background: rgba(15, 23, 42, 0.72);
+        transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+      }
+
+      .telemetry-card:hover,
+      .telemetry-card:focus-within {
+        transform: translateY(-2px);
+        border-color: rgba(56, 189, 248, 0.46);
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.12);
+      }
+
+      .telemetry-card-head {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.55rem;
+      }
+
+      .telemetry-icon { color: #67e8f9; font-size: 1.05rem; }
+      .telemetry-label { color: #94a3b8; font-size: 0.68rem; letter-spacing: 0.08em; }
+
+      .telemetry-status {
+        display: block;
+        color: #6ee7b7;
+        font-size: 0.78rem;
+        line-height: 1.35;
+      }
+
+      .telemetry-card p {
+        margin: 0.45rem 0;
+        color: #cbd5e1;
+        font-size: 0.72rem;
+        line-height: 1.45;
+      }
+
+      .telemetry-card small {
+        display: block;
+        color: #64748b;
+        font-size: 0.66rem;
+        line-height: 1.4;
+      }
+
+      .info-tip {
+        position: relative;
+        display: inline-grid;
+        width: 1rem;
+        height: 1rem;
+        margin-left: 0.2rem;
+        place-items: center;
+        border: 1px solid #38bdf8;
+        border-radius: 50%;
+        color: #7dd3fc;
+        cursor: help;
+        font-size: 0.65rem;
+        letter-spacing: normal;
+      }
+
+      .info-tip::after {
+        position: absolute;
+        z-index: 20;
+        bottom: calc(100% + 0.55rem);
+        left: 50%;
+        width: 210px;
+        padding: 0.55rem 0.65rem;
+        transform: translateX(-50%) translateY(4px);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 0.5rem;
+        background: #0f172a;
+        color: #e2e8f0;
+        content: attr(data-tooltip);
+        font-size: 0.7rem;
+        font-weight: 400;
+        line-height: 1.4;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 160ms ease, transform 160ms ease;
+      }
+
+      .info-tip:hover::after,
+      .info-tip:focus::after {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+      }
+
+      /* Final cyberpunk layout: chart and verdict stay in separate columns. */
+      .chart-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 170px;
+        gap: 16px;
+        align-items: center;
+        min-height: 330px;
+        padding: 8px 0;
+      }
+
+      .chart-stage {
+        display: grid;
+        min-width: 0;
+        place-items: center;
+        padding: 8px;
+      }
+
+      .neon-chart-wrap {
+        width: min(100%, 310px);
+        height: 300px;
+        min-height: 300px;
+      }
+
+      .neon-chart-wrap canvas {
+        width: 300px !important;
+        height: 300px !important;
+        max-width: 100%;
+        max-height: 300px;
+        filter: drop-shadow(0 0 18px rgba(0, 255, 157, 0.22));
+      }
+
+      .chart-verdict-box {
+        display: flex;
+        min-height: 142px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        padding: 1rem;
+        border: 1px solid rgba(0, 255, 157, 0.5);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.03);
+        color: #d9fff1;
+        text-align: center;
+        box-shadow: 0 0 24px rgba(0, 255, 157, 0.12);
+      }
+
+      .verdict-box-label {
+        color: #8ca3b5;
+        font-size: 0.62rem;
+        letter-spacing: 0.14em;
+      }
+
+      .chart-verdict-box strong {
+        color: #00ff9d;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 1.25rem;
+      }
+
+      .chart-verdict-box > span:last-child {
+        color: #cbd5e1;
+        font-size: 0.72rem;
+        line-height: 1.35;
+      }
+
+      .chart-verdict-box.has-threats {
+        border-color: #ff0055;
+        box-shadow: 0 0 24px rgba(255, 0, 85, 0.16);
+      }
+
+      .chart-verdict-box.has-threats strong { color: #ff0055; }
+
+      .telemetry-card-grid {
+        gap: 16px;
+      }
+
+      .telemetry-card {
+        box-sizing: border-box;
+        height: 160px;
+        min-height: 160px;
+        padding: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .telemetry-card p {
+        display: -webkit-box;
+        overflow: hidden;
+        margin: 8px 0;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 1;
+        line-clamp: 1;
+        line-height: 1.35;
+      }
+
+      .telemetry-pill {
+        display: inline-flex;
+        max-width: 100%;
+        align-items: center;
+        padding: 4px 8px;
+        border: 1px solid currentColor;
+        border-radius: 999px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.68rem;
+        line-height: 1.25;
+        white-space: nowrap;
+      }
+
+      .telemetry-pill.secure { color: #00ff9d; background: rgba(0, 255, 157, 0.08); }
+      .telemetry-pill.network { color: #67e8f9; background: rgba(103, 232, 249, 0.08); }
+      .telemetry-pill.history { color: #ffb703; background: rgba(255, 183, 3, 0.08); }
+      .telemetry-pill.location { color: #c084fc; background: rgba(192, 132, 252, 0.08); }
+
+      @media (max-width: 760px) {
+        .chart-layout {
+          grid-template-columns: 1fr;
+          gap: 16px;
+        }
+
+        .chart-verdict-box {
+          min-height: 112px;
+        }
+
+        .telemetry-card-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Application Shell -->
+    <div class="soc-shell">
+      <!-- Sidebar Navigation -->
+      <aside class="soc-sidebar">
+        <div class="soc-brand">
+          <span class="brand-mark">⌁</span>
+          <div>
+            <strong>PHISH<span>GUARD</span></strong>
+            <small>SOC INTELLIGENCE PLATFORM</small>
+          </div>
+        </div>
+
+        <div class="side-status">
+          <i></i>
+          SENSOR FABRIC ONLINE
+        </div>
+
+        <nav aria-label="Incident navigation">
+          <a class="active" href="{{ url_for('dashboard') }}">
+            ◈ <span>Command Center</span>
+          </a>
+          <a href="#telemetry">◫ <span>Telemetry</span></a>
+          <a href="#iocs">⌁ <span>Indicators</span></a>
+          <a href="#remediation">◭ <span>Remediation</span></a>
+        </nav>
+
+        <div class="side-foot">
+          <span>SESSION</span>
+          <b>{{ current_user.username|upper }}</b>
+
+          <!-- CSRF-Protected Logout -->
+          <form method="POST" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit">Terminate session</button>
+          </form>
+        </div>
+      </aside>
+
+      <!-- Main Incident Content -->
+      <main class="soc-main">
+        <!-- Incident Header -->
+        <header class="soc-header">
+          <div>
+            <div class="eyebrow">INCIDENT REVIEW / LIVE TELEMETRY</div>
+            <h1>Threat Assessment</h1>
+            <p class="sub">
+              Multi-layer intelligence snapshot for the submitted indicator.
+            </p>
+          </div>
+
+          <div class="header-actions">
+            <span class="live-pill"><i></i> LIVE ANALYSIS</span>
+
+            <!-- CSRF-Protected PDF Export -->
+            <form method="POST" action="{{ url_for('download_report') }}">
+              <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+              />
+              <input type="hidden" name="url" value="{{ result.url }}" />
+              <button class="pdf-btn" type="submit">
+                ↓ Download Incident PDF Report
+              </button>
+            </form>
+          </div>
+        </header>
+
+        <!-- Target Indicator -->
+        <section class="target-bar" aria-labelledby="target-heading">
+          <div>
+            <span id="target-heading" class="eyebrow">TARGET INDICATOR</span>
+            <div class="ioc mono">{{ result.url }}</div>
+          </div>
+
+          <div class="target-meta">
+            <span>
+              SCAN TIME
+              <b>{{ result.scan_time }}</b>
+            </span>
+            <span>
+              DURATION
+              <b>{{ result.duration }}</b>
+            </span>
+            <span>
+              ENGINE
+              <b>8 MODULES</b>
+            </span>
+          </div>
+        </section>
+
+        <!-- Verdict and Infrastructure Overview -->
+        <section class="hero-grid">
+          <div class="verdict-panel">
+            <div class="eyebrow">SOC VERDICT</div>
+
+            <div class="verdict-row">
+              <div>
+                <h2>{{ result.verdict }}</h2>
+                <p>{{ result.summary }}</p>
+              </div>
+              <span class="severity-badge {{ result.severity|lower }}">
+                {{ result.severity|upper }}
+              </span>
+            </div>
+
+            <!-- Aggregate Risk Meter -->
+            <div class="risk-meter">
+              <div class="meter-head">
+                <span>AGGREGATE THREAT SCORE</span>
+                <strong>{{ '%.1f'|format(result.risk_score|float) }}% THREAT</strong>
+                <strong class="safe-score">{{ '%.1f'|format(result.safety_score|default(100 - result.risk_score)|float) }}% SAFE</strong>
+              </div>
+              <div
+                class="meter"
+                role="progressbar"
+                aria-label="Aggregate threat score"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="{{ result.risk_score|float }}"
+              >
+                <span
+                  class="js-risk-bar"
+                  data-risk-score="{{ result.risk_score|float }}"
+                ></span>
+              </div>
+              <div class="meter-scale">
+                <span>0 CLEAN</span>
+                <span>50 ELEVATED</span>
+                <span>100 CRITICAL</span>
+              </div>
+
+              <!-- Explicit Safety / Health Score -->
+              <div class="safety-health-score" aria-label="Website safety score">
+                <div class="safety-score-head">
+                  <span>SAFETY / HEALTH SCORE</span>
+                  <strong>{{ '%.1f'|format(result.safety_score|default(100 - result.risk_score, true)|float) }}% SAFE</strong>
+                </div>
+                <div
+                  class="safety-score-track"
+                  role="progressbar"
+                  aria-label="Safety health score"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="{{ result.safety_score|default(100 - result.risk_score, true)|float }}"
+                >
+                  <span
+                    class="js-safety-bar"
+                    data-safety-score="{{ result.safety_score|default(100 - result.risk_score, true)|float }}"
+                  ></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Target Server Location Widget -->
+          <div class="location-panel">
+            <div class="panel-title">
+              <span>⌖</span>
+              TARGET INFRASTRUCTURE
+            </div>
+
+            {% set infrastructure_location = result.security_details.geo_location|default('', true) %}
+            {% if infrastructure_location in ['', 'N/A', 'Unavailable', 'Location signal unavailable'] %}
+              {% set infrastructure_location = result.security_details.hosting_provider|default('', true) %}
+            {% endif %}
+            {% if not infrastructure_location %}
+              {% set infrastructure_location = result.security_details.country_code|default('Infrastructure status unavailable', true) %}
+            {% endif %}
+
+            <div class="location-orb">
+              <div class="orb-grid"></div>
+              <strong>{{ infrastructure_location }}</strong>
+              <small>
+                {{ result.security_details.country_code or 'INFRASTRUCTURE SIGNAL' }}
+              </small>
+            </div>
+
+            <div class="location-stats">
+              <div>
+                <span>PROVIDER</span>
+                <b>{{ result.security_details.hosting_provider|default('Provider not identified', true) }}</b>
+              </div>
+              <div>
+                <span>SERVER IP</span>
+                <b class="mono">{{ result.security_details.server_ip|default('IP unresolved', true) }}</b>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Detection Module Telemetry -->
+        <section id="telemetry" class="section">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">DETECTION FABRIC</span>
+              <h2>Module telemetry</h2>
+            </div>
+            <span class="count-pill">
+              {{ result.module_cards|length }} ACTIVE SIGNALS
+            </span>
+          </div>
+
+          <div class="module-grid">
+            {% for module in result.module_cards %}
+            <article class="module-card {{ module.badge_class }}">
+              <div class="module-head">
+                <div>
+                  <span class="module-key mono">
+                    {{ '%02d'|format(loop.index) }} / {{ module.key|upper }}
+                  </span>
+                  <h3>{{ module.label }}</h3>
+                </div>
+                <span class="status-badge {{ module.badge_class }}">
+                  {{ module.badge }}
+                </span>
+              </div>
+
+              <!-- Plain-English result for everyday users -->
+              <p class="module-summary">{{ module.plain_summary }}</p>
+              <p class="module-detail">{{ module.summary }}</p>
+
+              <!-- Module Risk Meter -->
+              <div class="card-meter">
+                <div>
+                  {% if module.is_safe %}
+                    <span class="clean-score-label">100% CLEAN (0% Risk)</span>
+                  {% else %}
+                    <span>RISK CONTRIBUTION</span>
+                    <strong>{{ module.score }}%</strong>
+                  {% endif %}
+                </div>
+                <div
+                  class="meter"
+                  role="progressbar"
+                  aria-label="{{ module.label }} risk contribution"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="{{ module.score }}"
+                >
+                  <span
+                    class="js-risk-bar {{ module.progress_class }}"
+                    data-risk-score="{{ module.score }}"
+                  ></span>
+                </div>
+              </div>
+
+              <footer>
+                <span>{{ module.display_status }}</span>
+                <span>
+                  {{ module.findings_count }} finding{{ '' if
+                  module.findings_count == 1 else 's' }}
+                </span>
+              </footer>
+            </article>
+            {% endfor %}
+          </div>
+        </section>
+
+        <!-- High-Tech Threat Chart and Human-Friendly Telemetry -->
+        <section class="split-grid cyber-dashboard-grid">
+          <div class="panel chart-panel cyber-chart-panel">
+            <div class="panel-title">
+              <span>◒</span>
+              THREAT BREAKDOWN
+              <span class="info-tip" tabindex="0" data-tooltip="Each slice represents one safety check. Green means clean, amber means review, and red means danger.">?</span>
+            </div>
+            <p class="module-summary">A spacious view of the scan result. Hover over a slice for details.</p>
+            <div class="chart-layout">
+              <div class="chart-stage">
+                <div class="chart-wrap neon-chart-wrap">
+                  <canvas id="threatChart" aria-label="Threat breakdown doughnut chart"></canvas>
+                </div>
+              </div>
+              <aside id="zero-threat-banner" class="chart-verdict-box" role="status">
+                <span class="verdict-box-label">SCAN VERDICT</span>
+                <strong id="chart-center-score">{{ '%.1f'|format(result.safety_score|default(100 - result.risk_score, true)|float) }}% SAFE</strong>
+                <span id="chart-center-text">{{ 'Zero Threats Detected' if result.zero_threats else 'Review highlighted signals' }}</span>
+              </aside>
+            </div>
+            <div class="chart-legend" aria-label="Threat chart color legend">
+              <span><i class="legend-dot safe"></i> Safe</span>
+              <span><i class="legend-dot warning"></i> Review</span>
+              <span><i class="legend-dot danger"></i> Threat</span>
+            </div>
+          </div>
+
+          <div class="panel telemetry-panel">
+            <div class="panel-title">
+              <span>⌗</span>
+              TECHNICAL TELEMETRY
+              <span class="info-tip" tabindex="0" data-tooltip="Telemetry is supporting information about how the website is connected and registered.">?</span>
+            </div>
+            <p class="module-summary">These simple status cards explain the technical checks in everyday language. You do not need to understand every number to use the safety result.</p>
+
+            <div class="telemetry-card-grid">
+              <article class="telemetry-card telemetry-secure">
+                <div class="telemetry-card-head">
+                  <span class="telemetry-icon">🔒</span>
+                  <span class="telemetry-label">SSL / TLS <span class="info-tip" tabindex="0" data-tooltip="SSL is the lock that helps protect your passwords while they travel to a website.">?</span></span>
+                </div>
+                <span class="telemetry-pill secure">🔒 {{ result.security_details.ssl_user_status }}</span>
+                <p>{{ result.security_details.ssl_user_description }}</p>
+                <small>Certificate: {{ result.security_details.ssl_expiry }} · {{ result.security_details.expiry_days }} days</small>
+              </article>
+
+              <article class="telemetry-card telemetry-network">
+                <div class="telemetry-card-head">
+                  <span class="telemetry-icon">◉</span>
+                  <span class="telemetry-label">DNS <span class="info-tip" tabindex="0" data-tooltip="DNS is the internet directory that turns a website name into a server address.">?</span></span>
+                </div>
+                <span class="telemetry-pill network">◉ {{ result.security_details.dns_user_status }}</span>
+                <p>{{ result.security_details.dns_user_description }}</p>
+                <small>Server IP: <span class="mono">{{ result.security_details.server_ip }}</span></small>
+              </article>
+
+              <article class="telemetry-card telemetry-history">
+                <div class="telemetry-card-head">
+                  <span class="telemetry-icon">◷</span>
+                  <span class="telemetry-label">WHOIS <span class="info-tip" tabindex="0" data-tooltip="WHOIS shows basic domain registration history, such as when the website name was created.">?</span></span>
+                </div>
+                <span class="telemetry-pill history">◷ {{ result.security_details.whois_user_status }}</span>
+                <p>{{ result.security_details.whois_user_description }}</p>
+                <small>Domain age: {{ result.security_details.domain_age }}</small>
+              </article>
+
+              <article class="telemetry-card telemetry-location">
+                <div class="telemetry-card-head">
+                  <span class="telemetry-icon">⌖</span>
+                  <span class="telemetry-label">SERVER LOCATION</span>
+                </div>
+                <span class="telemetry-pill location">⌖ Infrastructure Found</span>
+                <p>{{ result.security_details.hosting_provider }}</p>
+                <small>{{ result.security_details.geo_location }} · {{ result.security_details.country_code }}</small>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- IOCs and Remediation Queue -->
+        <section id="iocs" class="split-grid">
+          <div class="panel">
+            <div class="panel-title">
+              <span>⌁</span>
+              INDICATORS OF COMPROMISE
+            </div>
+
+            <div class="ioc-block">
+              <span>URL</span>
+              <code>{{ result.url }}</code>
+            </div>
+            {% set server_ip = result.security_details.server_ip|default('', true) %}
+            {% set fallback_ips = [server_ip] if server_ip and server_ip not in ['N/A', 'Unavailable', 'IP resolution unavailable', 'IP unresolved', 'None'] else [] %}
+            {% set display_ips = result.iocs.ips or fallback_ips %}
+            <div class="ioc-block">
+              <span>IP ADDRESSES</span>
+              <code>{{ display_ips|join(', ') or 'None observed' }}</code>
+            </div>
+            <div class="ioc-block">
+              <span>DOMAINS</span>
+              <code>
+                {{ result.iocs.domains|join(', ') or 'None observed' }}
+              </code>
+            </div>
+          </div>
+
+          <div id="remediation" class="panel">
+            <div class="panel-title">
+              <span>◭</span>
+              REMEDIATION QUEUE
+            </div>
+
+            {% for item in result.recommendations %}
+            <div class="remediation">
+              <span class="priority {{ item.priority|lower }}">
+                {{ item.priority|upper }}
+              </span>
+              <div>
+                <b>{{ item.title }}</b>
+                <p>{{ item.message }}</p>
+              </div>
+            </div>
+            {% else %}
+            <p class="muted">No remediation actions were generated.</p>
+            {% endfor %}
+          </div>
+        </section>
+
+        <!-- Findings Log -->
+        <section class="findings panel">
+          <div class="panel-title">
+            <span>▤</span>
+            FINDINGS LOG
+            <span class="count-pill">{{ result.findings|length }}</span>
+          </div>
+
+          {% for finding in result.findings %}
+          <div class="finding">
+            <span class="finding-type {{ finding.type|default('info')|lower }}">
+              {{ finding.type|default('INFO')|upper }}
+            </span>
+            <div>
+              <b>{{ finding.title|default('Telemetry event') }}</b>
+              <p>{{ finding.message|default('No detail available.') }}</p>
+            </div>
+          </div>
+          {% else %}
+          <p class="muted">No findings recorded.</p>
+          {% endfor %}
+        </section>
+
+        <!-- Footer -->
+        <footer class="soc-footer">
+          PHISHGUARD SOC · Evidence generated {{ result.scan_time }} · Treat
+          disabled signals as unverified, not clean.
+        </footer>
+      </main>
+    </div>
+
+    <!-- JSON Data for Chart.js -->
+    <script id="chart-data" type="application/json">
+      {{ result.chart_data|tojson|safe }}
+    </script>
+
+    <!-- Client-Side Risk Bars and Threat Chart -->
+    <script>
+      (() => {
+        "use strict";
+
+        // Apply dynamic widths through JavaScript instead of inline CSS.
+        document.querySelectorAll(".js-risk-bar").forEach((bar) => {
+          const score = Number.parseFloat(bar.dataset.riskScore || "0");
+          const boundedScore = Math.min(
+            100,
+            Math.max(0, Number.isFinite(score) ? score : 0),
+          );
+          bar.style.width = `${boundedScore}%`;
+        });
+
+        document.querySelectorAll(".js-safety-bar").forEach((bar) => {
+          const score = Number.parseFloat(bar.dataset.safetyScore || "0");
+          const boundedScore = Math.min(
+            100,
+            Math.max(0, Number.isFinite(score) ? score : 0),
+          );
+          bar.style.width = `${boundedScore}%`;
+        });
+
+        // Parse JSON from a script element so the Jinja expression is not
+        // interpreted as a JavaScript expression by editor linters.
+        const chartElement = document.getElementById("chart-data");
+        const rawData = chartElement ? chartElement.textContent.trim() : "{}";
+        let chartPayload = { labels: [], scores: [] };
+
+        try {
+          chartPayload = JSON.parse(rawData || "{}");
+        } catch (error) {
+          console.error("Unable to parse threat chart data.", error);
+        }
+
+        const chartCanvas = document.getElementById("threatChart");
+        const chartScores = Array.isArray(chartPayload.scores)
+          ? chartPayload.scores.map((score) => Number(score) || 0)
+          : [];
+        const hasThreats = chartScores.some((score) => score > 0);
+        const safeBanner = document.getElementById("zero-threat-banner");
+        const centerScore = document.getElementById("chart-center-score");
+        const centerText = document.getElementById("chart-center-text");
+        const riskScore = chartScores.length
+          ? Math.max(...chartScores)
+          : 0;
+        const safetyScore = Math.max(0, 100 - riskScore);
+
+        if (safeBanner && hasThreats) {
+          safeBanner.classList.add("has-threats");
+        }
+        if (centerScore && centerText) {
+          centerScore.textContent = hasThreats
+            ? `${riskScore.toFixed(1)}% RISK`
+            : "100% SAFE";
+          centerText.textContent = hasThreats
+            ? "Review highlighted signals"
+            : "Zero Threats Detected";
+        }
+
+        if (chartCanvas && typeof Chart !== "undefined") {
+          // A zero-risk doughnut would otherwise have no visible segments.
+          // Give every clean signal a small display slice while preserving
+          // the central 100% SAFE message.
+          const displayScores = hasThreats
+            ? chartScores.map((score) => Math.max(score, 0.5))
+            : chartScores.map(() => 1);
+          // Keep slice colors synchronized with the actual module scores:
+          // clean = green, review-level risk = amber, high risk = crimson.
+          const neonColors = chartScores.map((score) => {
+            if (score <= 0) {
+              return "#00ff9d";
+            }
+            if (score >= 70) {
+              return "#ff0055";
+            }
+            return "#ffb703";
+          });
+          const sliceOffsets = chartScores.map((score) => (score > 0 ? 6 : 0));
+
+          new Chart(chartCanvas, {
+            type: "doughnut",
+            data: {
+              labels: chartPayload.labels || [],
+              datasets: [
+                {
+                  label: "Threat score",
+                  data: displayScores,
+                  backgroundColor: neonColors,
+                  borderColor: "#090D16",
+                  borderWidth: 3,
+                  offset: sliceOffsets,
+                  hoverOffset: 14,
+                  hoverBorderColor: "#E0F2FE",
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: "68%",
+              animation: {
+                animateRotate: true,
+                animateScale: true,
+                duration: 900,
+              },
+              interaction: {
+                intersect: false,
+                mode: "nearest",
+              },
+              plugins: {
+                legend: {
+                  display: false,
+                },
+                tooltip: {
+                  callbacks: {
+                    label(context) {
+                      const rawScore = chartScores[context.dataIndex] || 0;
+                      const moduleLabel = (chartPayload.labels || [])[context.dataIndex] || "Module";
+                      const state = rawScore <= 0
+                        ? "CLEAN"
+                        : rawScore >= 70
+                          ? "HIGH RISK"
+                          : "REVIEW";
+                      return ` ${moduleLabel}: ${rawScore.toFixed(1)}% · ${state}`;
+                    },
+                  },
+                  backgroundColor: "#0F172A",
+                  borderColor: "#38BDF8",
+                  borderWidth: 1,
+                  titleColor: "#E0F2FE",
+                  bodyColor: "#CBD5E1",
+                  displayColors: true,
+                },
+              },
+            },
+          });
+        }
+      })();
+    </script>
+
+    <!-- Safe-state chart presentation styles -->
+    <style>
+      .chart-wrap {
+        position: relative;
+        min-height: 320px;
+      }
+
+      .safe-chart-banner {
+        position: absolute;
+        inset: 50% auto auto 50%;
+        display: flex;
+        transform: translate(-50%, -50%);
+        flex-direction: column;
+        gap: 0.35rem;
+        align-items: center;
+        justify-content: center;
+        min-width: 220px;
+        padding: 1rem 1.4rem;
+        border: 1px solid rgba(16, 185, 129, 0.55);
+        border-radius: 0.75rem;
+        background: rgba(6, 78, 59, 0.78);
+        color: #d1fae5;
+        text-align: center;
+        box-shadow: 0 0 28px rgba(16, 185, 129, 0.18);
+        pointer-events: none;
+      }
+
+      .safe-chart-banner strong {
+        color: #6ee7b7;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 1.15rem;
+        letter-spacing: 0.08em;
+      }
+
+      .safe-chart-banner span {
+        font-size: 0.8rem;
+      }
+
+      .safety-health-score {
+        margin-top: 1rem;
+        padding-top: 0.85rem;
+        border-top: 1px solid rgba(148, 163, 184, 0.16);
+      }
+
+      .safety-score-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .safety-score-head span {
+        color: #94a3b8;
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+      }
+
+      .safety-score-head strong {
+        color: #6ee7b7;
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      .safety-score-track {
+        height: 0.45rem;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.14);
+      }
+
+      .js-safety-bar {
+        display: block;
+        width: 0;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #10b981, #6ee7b7);
+        box-shadow: 0 0 14px rgba(16, 185, 129, 0.55);
+        transition: width 420ms ease;
+      }
+    </style>
+  </body>
+</html>
